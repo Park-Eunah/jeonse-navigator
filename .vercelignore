@@ -1,0 +1,16 @@
+# Vercel에 올릴 것만 고른다. 나머지(서류, 예시데이터 등)는 올라가지 않는다.
+/*
+!/backend
+!/frontend
+!/vercel.json
+
+.env
+.env.*
+.venv
+__pycache__
+.pytest_cache
+node_modules
+dist
+*.sqlite3
+/backend/samples
+/backend/tests
