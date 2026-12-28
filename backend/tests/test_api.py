@@ -178,3 +178,10 @@ def test_without_key_the_site_explains():
             "from fastapi.testclient import TestClient; import server\n"
             "r = TestClient(server.app).get('/sessions'); print(r.status_code, '주소와 키' in r.json()['detail'])")
     assert run_python(code).split() == ["503", "True"]
+
+
+def test_server_starts_even_if_values_are_wrong():
+    code = ("from fastapi.testclient import TestClient; import server\n"
+            "r = TestClient(server.app).post('/guide', json={}); print(r.status_code, r.json()['detail'])")
+    assert run_python(code, RNGD_BASE_URL="http://127.0.0.1:9/v1\n", RNGD_API_KEY=" k ").startswith("422")
+    assert "InvalidURL" in run_python(code, RNGD_BASE_URL="http://host:abc/v1", RNGD_API_KEY="k")
