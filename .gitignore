@@ -8,4 +8,11 @@ chroma_db/
 *.sqlite3
 .vercel/
 예시데이터/
+backend/samples/
 backend/storage/
+# 원본 문서, 시험 결과, 압축 파일은 내 PC에만 둔다. backend/data는 검색에 쓰므로 올린다
+/data/
+results/
+*.zip
+*.pdf
+*.db
