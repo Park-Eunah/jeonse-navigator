@@ -1,10 +1,11 @@
-.env
+.env*
+!.env.example
 .venv/
 __pycache__/
 node_modules/
 dist/
 chroma_db/
 *.sqlite3
-.env.local
 .vercel/
 예시데이터/
+backend/storage/

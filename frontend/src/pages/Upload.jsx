@@ -34,11 +34,28 @@ const QUESTIONS = [
       ['no', '이미 이사했어요'],
     ],
   },
+  {
+    name: 'moving',
+    text: '곧 이사할 예정인가요?',
+    options: [
+      ['yes', '이사할 예정이에요'],
+      ['no', '이사 계획이 없어요'],
+    ],
+    when: (answers) => answers.living === 'yes', // 이미 이사했으면 묻지 않는다
+  },
 ]
+
+const SLOTS = { contract: '계약서', registry: '등기부' } // 서버가 알아낸 서류 이름
+
+// 서버가 읽은 값의 이름을 화면의 칸 이름으로 바꾼다. 집주인 이름은 계약서의 것을 쓴다
+const FIELDS = {
+  contract: { end_date: 'end_date', deposit: 'deposit', landlord_name: 'landlord' },
+  registry: { rights: 'rights' },
+}
 
 const PROGRESS = { waiting: '읽는 중이에요', done: '다 읽었어요', failed: '읽지 못했어요' }
 
-export default function Upload({ draft, setDraft, demo }) {
+export default function Upload({ draft, setDraft }) {
   const navigate = useNavigate()
   const { answers, photos } = draft
   const [error, setError] = useState('')
@@ -48,6 +65,7 @@ export default function Upload({ draft, setDraft, demo }) {
 
   useEffect(() => () => abort.current?.abort(), [])
 
+  const questions = QUESTIONS.filter(({ when }) => !when || when(answers))
   const chosen = DOCUMENTS.filter(({ kind }) => photos[kind])
 
   function setAnswer(name, value) {
@@ -59,13 +77,13 @@ export default function Upload({ draft, setDraft, demo }) {
     setDraft((old) => ({
       ...old,
       photos: { ...old.photos, [kind]: file },
-      read: old.read.filter((item) => item !== kind), // 사진을 바꾸면 다시 읽는다
+      papers: { ...old.papers, [kind]: undefined }, // 사진을 바꾸면 다시 읽는다
     }))
   }
 
   function answered() {
-    if (QUESTIONS.every(({ name }) => answers[name])) return true
-    setError('질문 3개에 모두 답해 주세요.')
+    if (questions.every(({ name }) => answers[name])) return true
+    setError('질문에 모두 답해 주세요.')
     return false
   }
 
@@ -76,9 +94,9 @@ export default function Upload({ draft, setDraft, demo }) {
 
   async function readPhotos() {
     if (!answered()) return
-    const targets = chosen.filter(({ kind }) => !draft.read.includes(kind))
+    const targets = chosen.filter(({ kind }) => !draft.papers[kind])
     if (targets.length === 0) {
-      if (draft.ready || draft.read.length > 0) goConfirm()
+      if (draft.ready || chosen.length > 0) goConfirm()
       else setError('사진을 한 장 이상 선택하거나 직접 입력해 주세요.')
       return
     }
@@ -92,19 +110,30 @@ export default function Upload({ draft, setDraft, demo }) {
     await Promise.all(
       targets.map(async ({ kind }) => {
         try {
-          const result = await readDocument(kind, photos[kind], controller.signal)
+          const result = await readDocument(photos[kind], controller.signal)
           if (controller.signal.aborted) return
-          const fields = Object.fromEntries(
-            Object.entries(result.fields).map(([name, value]) => [name, String(value ?? '')]),
-          )
+          if (result.document !== SLOTS[kind]) {
+            throw new Error(`${SLOTS[kind]} 칸에 ${result.document} 사진이 올라왔어요. 자리를 바꿔 주세요.`)
+          }
+          const found = result.fields
+            .filter(({ name }) => name in FIELDS[kind])
+            .map((field) => ({ ...field, name: FIELDS[kind][field.name] }))
+          const names = found.map(({ name }) => name)
           setDraft((old) => ({
             ...old,
-            fields: { ...old.fields, ...fields },
+            fields: {
+              ...old.fields,
+              ...Object.fromEntries(found.map(({ name, value }) => [name, String(value ?? '')])),
+            },
             unclear: [
-              ...old.unclear.filter((name) => !(name in fields)),
-              ...result.unclear,
+              ...old.unclear.filter((name) => !names.includes(name)),
+              ...found.filter(({ value }) => value === null).map(({ name }) => name),
             ],
-            read: [...old.read, kind],
+            reasons: {
+              ...old.reasons,
+              ...Object.fromEntries(found.map(({ name, reason }) => [name, reason])),
+            },
+            papers: { ...old.papers, [kind]: result },
           }))
           setProgress((old) => ({ ...old, [kind]: 'done' }))
         } catch (failure) {
@@ -126,14 +155,12 @@ export default function Upload({ draft, setDraft, demo }) {
   }
 
   if (failures.length > 0) {
-    // 502는 사진을 읽지 못한 경우, 나머지는 파일 형식이나 서버 연결 문제
-    const other = failures.find((failure) => failure.status !== 502)
     return (
       <div className="page">
-        <TopBar step={1} demo={demo} />
+        <TopBar step={1} />
         <main className="center">
           <Notice
-            title={other ? '서류를 읽지 못했어요' : '글자를 읽지 못했어요'}
+            title="서류를 읽지 못했어요"
             actions={
               <>
                 <button className="button secondary" onClick={backToForm}>
@@ -145,9 +172,9 @@ export default function Upload({ draft, setDraft, demo }) {
               </>
             }
           >
-            {other
-              ? other.message
-              : '사진이 흐리거나 일부가 잘렸을 수 있어요. 밝은 곳에서 다시 찍거나 직접 입력해 주세요.'}
+            {[...new Set(failures.map(({ message }) => message))].map((message) => (
+              <p key={message}>{message}</p>
+            ))}
           </Notice>
         </main>
       </div>
@@ -157,7 +184,7 @@ export default function Upload({ draft, setDraft, demo }) {
   if (progress) {
     return (
       <div className="page">
-        <TopBar step={1} demo={demo} />
+        <TopBar step={1} />
         <main className="center">
           <Notice
             title="서류를 읽고 있어요"
@@ -180,7 +207,7 @@ export default function Upload({ draft, setDraft, demo }) {
 
   return (
     <div className="page">
-      <TopBar step={1} demo={demo} />
+      <TopBar step={1} />
       <main className="upload">
         <aside>
           <h1>
@@ -230,7 +257,7 @@ export default function Upload({ draft, setDraft, demo }) {
           </div>
 
           <h2>지금 상황을 알려주세요</h2>
-          {QUESTIONS.map(({ name, text, options }, index) => (
+          {questions.map(({ name, text, options }, index) => (
             <fieldset key={name} className="question">
               <legend>
                 <span className="number">{index + 1}</span>

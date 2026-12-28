@@ -1,19 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
-import { createConsultation, updateFacts } from '../api.js'
-import { TopBar } from '../components.jsx'
-import { factsFromDraft } from '../draft.js'
+import { makeGuide } from '../api.js'
+import { Notice, TopBar } from '../components.jsx'
+import { situationFromDraft } from '../draft.js'
 import { formatDate, formatWon } from '../format.js'
 
 const FIELDS = [
-  { name: 'fixed_date', label: '확정일자', type: 'date', source: 'contract' },
-  { name: 'report_date', label: '전입신고한 날', type: 'date' },
-  { name: 'movein_date', label: '살기 시작한 날', type: 'date' },
-  { name: 'end_date', label: '만기일', type: 'date', source: 'contract', required: true },
-  { name: 'deposit', label: '보증금', type: 'won', source: 'contract', required: true },
-  { name: 'landlord', label: '집주인 이름', type: 'text', source: 'contract' },
-  { name: 'mortgage_date', label: '근저당', type: 'date', source: 'registry' },
-  { name: 'mortgage_amount', label: '채권최고액', type: 'won', source: 'registry' },
+  { name: 'end_date', label: '만기일', type: 'date', required: true },
+  { name: 'deposit', label: '보증금', type: 'won', required: true },
+  { name: 'landlord', label: '집주인 이름', type: 'text', maxLength: 50 },
+  { name: 'rights', label: '등기부의 권리', type: 'text', maxLength: 500 },
 ]
 
 const TABS = [
@@ -21,19 +17,19 @@ const TABS = [
   ['registry', '등기부등본'],
 ]
 
-function display({ name, type }, value) {
-  if (!value) return '없음'
-  if (name === 'mortgage_date') return `${formatDate(value)} 설정`
+function display({ type }, value) {
+  if (!value) return '모름'
   if (type === 'date') return formatDate(value)
   if (type === 'won') return formatWon(value)
   return value
 }
 
-function hint({ name, source }, { unclear, read, id }) {
-  if (unclear.includes(name)) return '흐려서 정확히 읽지 못했어요. 고쳐주세요.'
-  if (id) return '비어 있어요. 알면 적어주세요.'
-  if (source === 'registry') return '등기부등본에 근저당이 없으면 비워 두세요.'
-  if (read.length > 0 && (!source || read.includes(source))) return '서류에 없어요. 직접 적어주세요.'
+function hint({ name }, { unclear, reasons }) {
+  if (unclear.includes(name)) return reasons[name] ?? '정확히 읽지 못했어요. 서류를 보고 적어주세요.'
+  if (name === 'rights') {
+    return '근저당권처럼 지금 남아 있는 권리와 금액을 적어주세요. 확인했는데 없으면 “없음”, 모르면 비워 두세요.'
+  }
+  if (name === 'landlord') return '계약서와 등기부의 집주인이 같은지 볼 때만 써요.'
   return ''
 }
 
@@ -63,7 +59,7 @@ function FieldInput({ field, value, onChange, invalid, describedBy, autoFocus })
       {...shared}
       type={field.type}
       max={field.type === 'date' ? '2099-12-31' : undefined}
-      maxLength={field.type === 'text' ? 50 : undefined}
+      maxLength={field.type === 'text' ? field.maxLength : undefined}
       onChange={(event) => onChange(event.target.value)}
     />
   )
@@ -103,18 +99,50 @@ function Photo({ photos }) {
   )
 }
 
-export default function Confirm({ draft, setDraft, demo }) {
+const describeRight = ({ kind, amount }) => (amount ? `${kind} ${formatWon(amount)}` : kind)
+
+// 서류에서 읽었지만 안내에는 쓰지 않는 참고 내용
+function Extra({ draft }) {
+  const { contract, registry } = draft.papers
+  if (!contract && !registry) return null
+  const owner = registry?.fields.find(({ name }) => name === 'landlord_name')?.value
+  const terms = (contract?.special_terms ?? []).filter((term) => term.about_deposit && term.text)
+  const notes = []
+  if (owner && draft.fields.landlord && owner !== draft.fields.landlord) {
+    notes.push(`등기부의 집주인은 ${owner}이에요. 계약서의 집주인과 같은 사람인지 확인하세요.`)
+  }
+  if (registry?.erased_rights.length > 0) {
+    notes.push(`이미 지워진 권리라서 뺐어요: ${registry.erased_rights.map(describeRight).join(', ')}`)
+  }
+  for (const { text } of terms) notes.push(`보증금과 관련된 말이 있는 특약: ${text}`)
+  if (contract?.special_terms_status === '확인 필요') {
+    notes.push('특약사항 가운데 읽지 못한 것이 있을 수 있어요. 계약서를 확인하세요.')
+  }
+  const notices = new Set([...(contract?.notices ?? []), ...(registry?.notices ?? [])])
+  return (
+    <section className="extra">
+      <h2>서류에서 함께 확인하세요</h2>
+      <ul>
+        {notes.map((note) => (
+          <li key={note}>{note}</li>
+        ))}
+      </ul>
+      {[...notices].map((notice) => (
+        <p key={notice} className="small muted">
+          {notice}
+        </p>
+      ))}
+    </section>
+  )
+}
+
+export default function Confirm({ draft, setDraft }) {
   const navigate = useNavigate()
   const { fields } = draft
 
   // 이 화면에 들어온 순간 비어 있거나 흐린 값을 위쪽에 모은다. 적는 동안에는 자리를 옮기지 않는다.
   const [toCheck] = useState(() =>
-    FIELDS.filter(({ name, source }) => {
-      if (draft.unclear.includes(name)) return true
-      if (fields[name]) return false
-      // 등기부등본을 읽었는데 값이 없으면 근저당이 없는 것
-      return !(source === 'registry' && (draft.read.includes('registry') || draft.id))
-    }),
+    FIELDS.filter(({ name }) => draft.unclear.includes(name) || !fields[name]),
   )
   const [editing, setEditing] = useState([])
   const [error, setError] = useState('')
@@ -123,7 +151,8 @@ export default function Confirm({ draft, setDraft, demo }) {
   if (!draft.ready) return <Navigate to="/upload" replace />
 
   const readFields = FIELDS.filter((field) => !toCheck.includes(field))
-  const manual = draft.read.length === 0 && !draft.id
+  const readAny = Boolean(draft.papers.contract || draft.papers.registry)
+  const manual = !readAny && !draft.id
 
   function setField(name, value) {
     setDraft((old) => ({ ...old, fields: { ...old.fields, [name]: value } }))
@@ -141,19 +170,31 @@ export default function Confirm({ draft, setDraft, demo }) {
     setSaving(true)
     setError('')
     try {
-      const facts = factsFromDraft(draft)
-      const saved = draft.id ? await updateFacts(draft.id, facts) : await createConsultation(facts)
-      setDraft((old) => ({ ...old, id: saved.id }))
-      navigate(`/consultations/${saved.id}`)
+      const { session_id: id } = await makeGuide(situationFromDraft(draft), draft.id)
+      setDraft((old) => ({ ...old, id }))
+      navigate(`/consultations/${id}`)
     } catch (failure) {
-      setError(failure.status === 422 ? '날짜와 금액을 다시 확인해 주세요.' : failure.message)
+      setError(failure.message)
       setSaving(false)
     }
   }
 
+  if (saving) {
+    return (
+      <div className="page white">
+        <TopBar step={2} />
+        <main className="center">
+          <Notice title="안내를 만들고 있어요">
+            확인한 상황에 맞는 법령과 안내 자료를 찾고 있어요. 10초쯤 걸려요.
+          </Notice>
+        </main>
+      </div>
+    )
+  }
+
   return (
     <div className="page white">
-      <TopBar step={2} demo={demo} />
+      <TopBar step={2} />
       <main className="confirm">
         <Photo photos={draft.photos} />
         <div className="confirm-body">
@@ -170,10 +211,6 @@ export default function Confirm({ draft, setDraft, demo }) {
               확인해 주세요
             </h1>
           )}
-          {demo && draft.read.length > 0 && (
-            <p className="tip">API 키가 없어서 사진과 상관없는 예시 값을 보여줘요.</p>
-          )}
-
           {toCheck.length > 0 && (
             <section className="to-check">
               <h2>{manual ? '직접 적을 내용' : `직접 확인할 ${toCheck.length}곳`}</h2>
@@ -181,9 +218,7 @@ export default function Confirm({ draft, setDraft, demo }) {
                 const note = hint(field, draft)
                 return (
                   <div key={field.name} className="field">
-                    <label htmlFor={field.name}>
-                      {field.name === 'mortgage_date' ? '근저당 설정일' : field.label}
-                    </label>
+                    <label htmlFor={field.name}>{field.label}</label>
                     <div>
                       <FieldInput
                         field={field}
@@ -201,7 +236,7 @@ export default function Confirm({ draft, setDraft, demo }) {
 
           {readFields.length > 0 && (
             <section className="read">
-              <h2>{draft.read.length > 0 ? '사진에서 읽은 내용' : '확인한 내용'}</h2>
+              <h2>{readAny ? '사진에서 읽은 내용' : '확인한 내용'}</h2>
               {readFields.map((field) => {
                 const open = editing.includes(field.name)
                 return (
@@ -236,6 +271,8 @@ export default function Confirm({ draft, setDraft, demo }) {
             </section>
           )}
 
+          <Extra draft={draft} />
+
           {error && (
             <p className="error" role="alert">
               {error}
@@ -245,7 +282,7 @@ export default function Confirm({ draft, setDraft, demo }) {
             <button className="button secondary" onClick={() => navigate('/upload')}>
               {manual || draft.id ? '이전으로' : '사진 다시 올리기'}
             </button>
-            <button className="button" onClick={save} disabled={saving}>
+            <button className="button" onClick={save}>
               맞아요, 할 일 보기
             </button>
           </div>

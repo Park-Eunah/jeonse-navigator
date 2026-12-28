@@ -1,36 +1,54 @@
-import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
-import { deleteConsultation, getSummary, summaryPdfUrl } from '../api.js'
+import { useState } from 'react'
+import { Navigate, useNavigate, useParams } from 'react-router'
+import { deleteSession, reportUrl } from '../api.js'
 import { Dialog, TopBar } from '../components.jsx'
 import { EMPTY_DRAFT } from '../draft.js'
+import { formatDate } from '../format.js'
+import { findGuide, readReply, sourceTitle } from '../reply.js'
+import { describeLine } from '../situation.js'
+import { useSession } from '../useSession.js'
 
-export default function Summary({ setDraft, demo }) {
+// 저장된 상담에서 화면에 보여 줄 요약을 만든다. 자세한 내용은 PDF에 있다
+function summarize(session) {
+  const saved = findGuide(session)
+  const guide = saved && readReply(saved)
+  const sources = session.messages.flatMap(({ reply }) => reply.sources.map(sourceTitle))
+  return {
+    date: formatDate(session.ended_at.slice(0, 10)),
+    situation: describeLine(session.situation),
+    steps: guide?.steps ?? [],
+    questions: session.messages
+      .filter(({ question }) => question !== null)
+      .map(({ question, reply }) => ({ question, answer: readReply(reply).summary.text })),
+    sources: [...new Set(sources)],
+  }
+}
+
+export default function Summary({ setDraft }) {
   const { id } = useParams()
   const navigate = useNavigate()
-  const [summary, setSummary] = useState(null)
-  const [error, setError] = useState('')
+  const { session, error: loadError } = useSession(id)
+  const [deleteError, setDeleteError] = useState('')
   const [deleting, setDeleting] = useState(false)
 
-  useEffect(() => {
-    getSummary(id)
-      .then(setSummary)
-      .catch((failure) => setError(failure.message))
-  }, [id])
+  if (session && !session.ended_at) return <Navigate to={`/consultations/${id}/chat`} replace />
+  const summary = session && summarize(session)
+  const error = deleteError || loadError?.message
 
   async function remove() {
     try {
-      await deleteConsultation(id)
+      await deleteSession(id)
       setDraft(EMPTY_DRAFT)
       navigate('/', { replace: true })
     } catch (failure) {
       setDeleting(false)
-      setError(failure.message)
+      setDeleteError(failure.message)
     }
   }
 
   return (
     <div className="page desk-color">
-      <TopBar demo={demo} />
+      <TopBar />
       <main className="summary">
         <section className="summary-info">
           <h1 className="display">
@@ -45,7 +63,7 @@ export default function Summary({ setDraft, demo }) {
             </p>
           )}
           {summary && (
-            <a className="button large" href={summaryPdfUrl(id)} download>
+            <a className="button large" href={reportUrl(id)} download>
               요약 PDF 받기
             </a>
           )}
@@ -56,7 +74,7 @@ export default function Summary({ setDraft, demo }) {
                 className="button secondary"
                 onClick={() => navigate(`/consultations/${id}/chat`)}
               >
-                대화로 돌아가기
+                대화 보기
               </button>
               <button className="button secondary" onClick={() => navigate('/')}>
                 처음으로
@@ -78,22 +96,20 @@ export default function Summary({ setDraft, demo }) {
                 {summary.date}
               </p>
             </header>
-            <section>
-              <h3>내 상황</h3>
-              <p>{summary.situation}</p>
-            </section>
-            <section>
-              <h3>할 일</h3>
-              {summary.todos.map((todo, index) => (
-                <p key={todo}>
-                  {index + 1}. {todo}
-                </p>
-              ))}
-            </section>
-            {summary.documents && (
+            {summary.situation && (
               <section>
-                <h3>필요한 서류</h3>
-                <p>{summary.documents}</p>
+                <h3>내 상황</h3>
+                <p>{summary.situation}</p>
+              </section>
+            )}
+            {summary.steps.length > 0 && (
+              <section>
+                <h3>할 일 순서</h3>
+                {summary.steps.map(({ key, title }, index) => (
+                  <p key={key}>
+                    {index + 1}. {title}
+                  </p>
+                ))}
               </section>
             )}
             {summary.questions.length > 0 && (

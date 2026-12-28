@@ -1,7 +1,6 @@
 # 전세보증금 반환 절차 내비게이터 (6팀)
 
-- `data/` : RAG에 쓰는 문서 6개
-- `backend/` : FastAPI 서버 (파이썬). 서류를 읽고, 할 일을 정하고, 답을 만들어요.
+- `backend/` : 팀원이 만든 FastAPI 서버 (파이썬). 서류를 읽고, 할 일을 안내하고, 질문에 답해요. API 설명은 `backend/docs/API.md`에 있어요.
 - `frontend/` : React 화면 (자바스크립트). 사용자가 보는 부분이에요.
 
 ## 1. 처음 한 번만: 설치
@@ -14,12 +13,12 @@
 시작 메뉴에서 **명령 프롬프트(cmd)** 를 열고 한 줄씩 실행하세요.
 
 ```
-cd /d C:\EA\AI_Boot\npu\law\backend
+cd /d C:\EA\AI_Boot\npu\jeonse-navigator\backend
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-copy .env.example .env
-cd /d C:\EA\AI_Boot\npu\law\frontend
+if not exist .env copy .env.example .env
+cd /d C:\EA\AI_Boot\npu\jeonse-navigator\frontend
 npm install
 ```
 
@@ -30,15 +29,15 @@ npm install
 첫 번째 창 (서버):
 
 ```
-cd /d C:\EA\AI_Boot\npu\law\backend
+cd /d C:\EA\AI_Boot\npu\jeonse-navigator\backend
 .venv\Scripts\activate
-fastapi dev app/main.py
+python -m uvicorn server:app --host 127.0.0.1 --port 8000
 ```
 
 두 번째 창 (화면):
 
 ```
-cd /d C:\EA\AI_Boot\npu\law\frontend
+cd /d C:\EA\AI_Boot\npu\jeonse-navigator\frontend
 npm run dev
 ```
 
@@ -49,17 +48,18 @@ npm run dev
 
 ## 3. 퓨리오사 API 연결
 
-키가 없으면 "예시 모드"로 켜져요. 서류를 올려도 정해진 예시 값이 나오고, 채팅은 예시 질문 3개에만 답해요.
+주소와 키가 꼭 있어야 해요. 없으면 화면은 열리지만 안내 대신 "주소와 키가 아직 없다"는 글이 나와요.
 
-`backend/.env`를 메모장으로 열어 `NPU_BASE_URL=`과 `NPU_API_KEY=` 뒤에 받은 주소와 키를 적고 저장한 뒤, 서버를 껐다 켜세요.
+`backend/.env`를 메모장으로 열어 `RNGD_BASE_URL=`과 `RNGD_API_KEY=` 뒤에 받은 주소와 키를 적고 저장한 뒤, 서버를 껐다 켜세요.
+이름을 `NPU_BASE_URL`, `NPU_API_KEY`로 적어 두었다면 그대로 써도 돼요.
 `.env`는 채팅이나 GitHub에 올리지 마세요.
 
-모델 네 가지가 되는지 먼저 시험할 수 있어요.
+모델이 되는지 먼저 시험할 수 있어요.
 
 ```
-cd /d C:\EA\AI_Boot\npu\law\backend
+cd /d C:\EA\AI_Boot\npu\jeonse-navigator\backend
 .venv\Scripts\activate
-python check_models.py
+python npu.py
 ```
 
 ## 4. Vercel에 배포
@@ -68,13 +68,12 @@ GitHub 레포에 올린 코드를 Vercel이 가져가 화면과 서버를 한 �
 
 1. https://vercel.com/signup 에서 **Hobby**(무료)를 고르고 **Continue with GitHub**로 가입하세요.
 2. https://vercel.com/new 에서 이 레포를 찾아 **Import**를 누르세요. 레포가 안 보이면 GitHub 앱 설치 안내를 따라 이 레포를 허용하세요.
-3. 설정은 바꾸지 말고 **Deploy**를 누르세요. 이때는 화면만 열리고 상담 저장은 아직 안 돼요.
+3. 설정은 바꾸지 말고 **Deploy**를 누르세요. 이때는 화면만 열리고 안내와 저장은 아직 안 돼요.
 4. 프로젝트의 **Storage** 탭에서 **Neon**(Postgres)을 만들어 이 프로젝트에 연결하세요. 요금제는 **Free**, 지역은 **Singapore**로 고르세요. `DATABASE_URL`이 자동으로 들어가요.
-5. **Deployments** 탭에서 맨 위 배포의 **⋯ > Redeploy**를 누르세요. 환경 변수는 새로 배포해야 적용돼요.
+5. **Settings > Environment Variables**에 `RNGD_BASE_URL`과 `RNGD_API_KEY`를 넣으세요. `backend/.env`는 내 PC에서만 쓰여요.
+6. **Deployments** 탭에서 맨 위 배포의 **⋯ > Redeploy**를 누르세요. 환경 변수는 새로 배포해야 적용돼요.
 
 그다음부터는 GitHub에 코드를 올릴 때마다 자동으로 다시 배포돼요.
-
-퓨리오사 주소와 키를 받으면 **Settings > Environment Variables**에 `NPU_BASE_URL`과 `NPU_API_KEY`를 넣고 다시 배포하세요. `backend/.env`는 내 PC에서만 쓰여요.
 
 ## 5. 어디를 고치면 되나요
 
@@ -82,13 +81,24 @@ GitHub 레포에 올린 코드를 Vercel이 가져가 화면과 서버를 한 �
 |---|---|
 | 화면별 내용 | `frontend/src/pages/` |
 | 색, 글자 크기, 여백 | `frontend/src/styles.css` |
-| 할 일, 주의할 일, 예외 상황 규칙 | `backend/app/plan.py` |
-| 근거 문장 | `backend/app/sources.py` |
-| 문서 검색과 답변 | `backend/app/rag.py` |
-| 사진에서 읽을 값 | `backend/app/documents.py` |
+| 화면이 서버를 부르는 곳 | `frontend/src/api.js` |
+| 서버 답변을 화면 모양으로 바꾸기 | `frontend/src/reply.js` |
+| API 주소 | `backend/main.py` |
+| 문서 검색과 답변 | `backend/rag.py` |
+| 할 일 순서 | `backend/procedure.py` |
+| 사진 읽기 | `backend/vision.py` |
+| 요약 PDF | `backend/report.py` |
+| 상담 저장 | `backend/storage.py` |
 
-**아직 없는 것:** 문서 6개를 Chroma에서 찾는 검색. 지금은 `rag.py`의 `search()`가 미리 골라 둔 근거 8개를 모두 모델에 줘요. 검색을 만들면 이 함수를 바꾸세요.
+**팀원 코드의 새 버전을 받으면:** `main.py`, `rag.py`, `procedure.py`, `roles.py`, `terms.py`, `followup.py`, `vision.py`, `report.py`는 받은 그대로예요. 새 파일로 덮어쓰면 돼요. 아래 네 개는 Vercel에서 돌아가게 바꾼 것이니 덮어쓰지 마세요. 바꾼 곳에는 "서비스에 맞춰"라고 적어 두었어요.
 
-상담은 내 PC에서는 `backend/consultations.sqlite3`에, 배포한 곳에서는 Neon(Postgres)에 저장돼요. 로그인 대신 브라우저마다 다른 쿠키로 구분해서 자기 상담만 보여요. 쿠키를 지우거나 다른 기기로 열면 지난 상담이 보이지 않아요. 수업용 서비스이니 실제 개인정보는 넣지 마세요.
+- `storage.py`: Vercel에서는 파일이 남지 않아서, 배포한 곳에서는 Neon(Postgres)에 저장해요. 내 PC에서는 `backend/storage/`의 파일에 저장해요.
+- `build_db.py`: Chroma를 넣으면 Vercel 크기 제한을 넘어서, 문서 조각 74개의 벡터를 `backend/data/vectors.f32`에 두고 직접 비교해요. 결과는 같아요.
+- `local_models.py`: 1.1GB짜리 비상용 모델은 Vercel에 올릴 수 없어서 뺐어요.
+- `npu.py`: `NPU_`로 시작하는 이름도 읽어요.
+
+`server.py`는 배포한 곳에서 서버를 켜는 파일이에요.
+
+로그인 대신 브라우저마다 임의의 번호를 만들어 자기 상담만 보여요. 브라우저 기록을 지우거나 다른 기기로 열면 지난 상담이 보이지 않아요. 수업용 서비스이니 실제 개인정보는 넣지 마세요.
 
 고친 뒤 시험하기: `backend` 폴더에서 `pip install -r requirements-dev.txt`를 한 번 하고 `python -m pytest`

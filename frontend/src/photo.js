@@ -4,7 +4,8 @@ const MAX_BYTES = 4 * 1024 * 1024
 const LONG_SIDES = [3000, 2400, 1800] // 큰 것부터 시도해 글자를 되도록 선명하게 남긴다
 
 export async function fitPhoto(file) {
-  if (file.size <= MAX_BYTES) return file
+  // 서버는 JPG와 PNG만 읽어서, WEBP는 크기와 상관없이 JPG로 바꾼다
+  if (file.size <= MAX_BYTES && file.type !== 'image/webp') return file
 
   const image = await createImageBitmap(file).catch(() => {
     throw new Error('사진을 열지 못했어요. JPG나 PNG 사진으로 다시 올려주세요.')

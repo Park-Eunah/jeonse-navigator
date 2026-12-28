@@ -1,6 +1,12 @@
-fastapi[standard]==0.168.4
+# 팀원의 requirements.txt에서 Chroma와 비상용 모델에 쓰는 것을 뺐다. (Vercel의 한도 500MB를 넘지 않게)
+fastapi==0.168.4
+uvicorn==0.58.0
+pydantic==2.14.4
+langchain-openai==1.8.11
+langchain-core==1.9.6
 openai==3.76.1
-httpx==0.29.0
+requests==2.34.2
 python-dotenv==1.2.4
-fpdf2==2.9.0
-psycopg[binary]==3.3.11
+python-multipart==0.0.37  # 사진 업로드
+pymupdf==1.28.2  # 사진 자르고 키우기, 요약 PDF. 원래의 2.3은 함께 설치되는 것이 많아 바꿨다
+psycopg[binary]==3.3.11  # 배포한 곳의 DB(Neon)
