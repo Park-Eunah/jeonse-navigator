@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { getSession, makeGuide } from '../api.js'
 import { ConfirmAgain, GuideSkeleton, Notice, TopBar } from '../components.jsx'
@@ -7,6 +7,8 @@ import { formatDate } from '../format.js'
 import { findGuide, readReply, sourceTitle } from '../reply.js'
 import { describe } from '../situation.js'
 import { useSession } from '../useSession.js'
+
+const NARROW = '(max-width: 1000px)' // styles.css에서 두 칸이 한 칸으로 바뀌는 너비
 
 function Refs({ numbers, selected, onSelect }) {
   return numbers.map((number) => (
@@ -22,10 +24,9 @@ function Refs({ numbers, selected, onSelect }) {
   ))
 }
 
-function Source({ source }) {
+function SourceText({ source }) {
   return (
-    <section className="source" aria-live="polite">
-      <h2>근거 {source.number}</h2>
+    <div className="source-text">
       <strong>{sourceTitle(source)}</strong>
       <span className="small muted">
         {formatDate(source.date)} ({source.date_type})
@@ -33,6 +34,76 @@ function Source({ source }) {
       <a href={source.url} target="_blank" rel="noreferrer">
         원문 열기
       </a>
+    </div>
+  )
+}
+
+// 오른쪽에 붙어 있는 체크리스트와 근거. 본문을 내려도 화면에 남는다
+function Side({ papers, sources, picked, refs, tab, onTab }) {
+  const list = useRef(null)
+
+  // 누른 근거가 목록 안에서 보이게 한다. 본문은 움직이지 않는다
+  useEffect(() => {
+    if (tab !== 'sources' || !list.current) return
+    const row = list.current.querySelector('.selected')
+    if (row) list.current.scrollTop = row.offsetTop - list.current.offsetTop
+  }, [tab, picked])
+
+  return (
+    <aside className="side" aria-label="체크리스트와 근거">
+      {papers.length > 0 && (
+        <div className="tabs">
+          <button aria-pressed={tab === 'papers'} onClick={() => onTab('papers')}>
+            체크리스트
+          </button>
+          <button aria-pressed={tab === 'sources'} onClick={() => onTab('sources')}>
+            근거
+          </button>
+        </div>
+      )}
+      {/* 탭을 바꿔도 체크한 것이 남도록 지우지 않고 숨긴다 */}
+      <section className={tab === 'papers' ? 'needed' : 'needed closed'}>
+        {papers.map((step) => (
+          <div key={step.key} className="papers-of">
+            <h3>{step.title}</h3>
+            {step.papers.map(({ key, title, items }) => (
+              <div key={key}>
+                <p className="small muted">{title}</p>
+                {items.map((item, index) => (
+                  <div key={index} className="paper-line">
+                    <label>
+                      <input type="checkbox" />
+                      <span>{item.text}</span>
+                    </label>
+                    <Refs numbers={item.refs} {...refs} />
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        ))}
+      </section>
+      <ol className={tab === 'sources' ? 'source-list' : 'source-list closed'} ref={list}>
+        {sources.map((source) => (
+          <li key={source.number} className={source.number === picked.number ? 'selected' : undefined}>
+            <span className="ref">{source.number}</span>
+            <SourceText source={source} />
+          </li>
+        ))}
+      </ol>
+    </aside>
+  )
+}
+
+// 휴대폰에서는 옆에 자리가 없어서, 누른 근거를 화면 아래에 띄운다
+function SourceSheet({ source, onClose }) {
+  return (
+    <section className="source-sheet" role="status">
+      <span className="ref">{source.number}</span>
+      <SourceText source={source} />
+      <button className="link" onClick={onClose}>
+        닫기
+      </button>
     </section>
   )
 }
@@ -118,19 +189,23 @@ function Checked({ facts, situation, onEdit }) {
 
 function Guide({ guide }) {
   const { steps, sections, sources } = guide
-  const [selected, setSelected] = useState(sources[0]?.number)
+  const papers = steps.filter((step) => step.papers.length > 0)
+  // 고른 근거. 처음에는 첫 번째 근거다. 같은 번호를 다시 눌러도 그 자리로 옮기도록 누를 때마다 새로 만든다
+  const [picked, setPicked] = useState({ number: sources[0]?.number })
+  const [tab, setTab] = useState(papers.length > 0 ? 'papers' : 'sources')
+  const [sheet, setSheet] = useState(false)
   const [reasons, cautions, tips] = ['order_reasons', 'caution', 'tips'].map((key) =>
     sections.find((section) => section.key === key),
   )
-  const source = sources.find(({ number }) => number === selected)
-  const papers = steps.filter((step) => step.papers.length > 0)
+  const source = sources.find(({ number }) => number === picked.number)
 
   function select(number) {
-    setSelected(number)
-    // 휴대폰에서는 근거가 맨 아래에 있어서 그리로 옮긴다
-    document.querySelector('.plan .source')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    setPicked({ number })
+    if (window.matchMedia(NARROW).matches) setSheet(true)
+    else setTab('sources')
   }
-  const refs = { selected, onSelect: select }
+  // 본문의 번호는 근거가 보이는 동안에만 눌린 모양으로 둔다
+  const refs = { selected: tab === 'sources' || sheet ? picked.number : null, onSelect: select }
 
   return (
     <div className="plan">
@@ -175,35 +250,15 @@ function Guide({ guide }) {
         <p className="small muted">괄호 안의 용어 풀이는 이해를 돕기 위한 설명이에요.</p>
       </div>
 
-      <div>
-        {papers.length > 0 && (
-          <section className="needed">
-            <div className="needed-title">
-              <h2>필요한 서류</h2>
-            </div>
-            {papers.map((step) => (
-              <div key={step.key} className="papers-of">
-                <h3>{step.title}</h3>
-                {step.papers.map(({ key, title, items }) => (
-                  <div key={key}>
-                    <p className="small muted">{title}</p>
-                    {items.map((item, index) => (
-                      <div key={index} className="paper-line">
-                        <label>
-                          <input type="checkbox" />
-                          <span>{item.text}</span>
-                        </label>
-                        <Refs numbers={item.refs} {...refs} />
-                      </div>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            ))}
-          </section>
-        )}
-        {source && <Source source={source} />}
-      </div>
+      <Side
+        papers={papers}
+        sources={sources}
+        picked={picked}
+        refs={refs}
+        tab={tab}
+        onTab={setTab}
+      />
+      {sheet && source && <SourceSheet source={source} onClose={() => setSheet(false)} />}
     </div>
   )
 }

@@ -767,8 +767,72 @@ textarea {
   margin-bottom: 14px;
 }
 
-.to-check label {
+.to-check .field-label {
   padding-top: 13px;
+}
+
+.field-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.help {
+  display: inline-flex;
+  flex: none;
+}
+
+.help button {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1.5px solid var(--input-line);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: help;
+}
+
+/* 보이는 크기는 작아도 손가락으로 누르기 쉽게 한다 */
+.help button::after {
+  content: '';
+  position: absolute;
+  inset: -11px;
+}
+
+.help button:hover, .help button:focus-visible {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+/* 자리(left, top)는 components.jsx에서 정한다 */
+.help-text {
+  position: fixed;
+  z-index: 20;
+  display: grid;
+  gap: 8px;
+  width: 320px;
+  max-width: calc(100vw - 32px);
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: var(--text);
+  color: #fff;
+  font-family: 'IBM Plex Sans KR', 'Malgun Gothic', sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.55;
+}
+
+/* 버튼과 설명 사이를 지나갈 때 닫히지 않게 한다 */
+.help-text::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -12px 0;
 }
 
 .to-check input {
@@ -965,17 +1029,6 @@ dd {
   max-width: 560px;
 }
 
-.needed {
-  border-top: 2px solid var(--text);
-}
-
-.needed-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 0;
-}
-
 .needed label {
   display: flex;
   gap: 14px;
@@ -1008,10 +1061,24 @@ dd {
   display: block;
 }
 
-/* 안내가 길어서, 누른 근거가 화면에서 벗어나지 않게 한다 */
-.plan .source {
+/* 본문이 길어도 체크리스트와 근거가 화면에 남게 붙여 둔다 */
+.side {
   position: sticky;
   top: 24px;
+  align-self: start;
+}
+
+.side .tabs {
+  margin-bottom: 16px;
+}
+
+.needed, .source-list {
+  max-height: calc(100vh - 112px);
+  overflow-y: auto;
+}
+
+.closed {
+  display: none;
 }
 
 .papers-of {
@@ -1046,23 +1113,51 @@ dd {
   font-size: 18px;
 }
 
-.source {
+.source-list li, .source-sheet {
   display: flex;
-  flex-direction: column;
   align-items: flex-start;
-  gap: 14px;
-  margin-top: 48px;
-  padding: 28px;
-  border-radius: 24px;
+  gap: 12px;
+}
+
+.source-list li {
+  padding: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.source-list li.selected {
+  border-color: transparent;
+  border-radius: 20px;
   background: var(--green-soft);
 }
 
-.source h2 {
-  color: var(--green);
+.source-list li.selected .ref {
+  background: var(--green);
+  color: #fff;
 }
 
-.source .small {
-  margin-top: -14px;
+.source-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.source-sheet {
+  position: fixed;
+  z-index: 20;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  padding: 20px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 4px 28px rgb(36 48 42 / 28%);
+}
+
+.source-sheet .link {
+  min-height: 44px;
+  margin: -10px 0;
 }
 
 .ask-more {
@@ -1085,10 +1180,6 @@ dd {
 
 .alerts .notice {
   max-width: none;
-}
-
-.alerts .source {
-  margin-top: 16px;
 }
 
 /* 5 추가 질문 */
@@ -1379,6 +1470,14 @@ dd {
 
 /* 좁은 화면: 피그마에는 없어서 한 줄로 쌓기만 한다 */
 @media (max-width: 1000px) {
+  .side {
+    position: static;
+  }
+
+  .needed, .source-list {
+    max-height: none;
+  }
+
   h1 {
     font-size: 36px;
   }
@@ -1446,11 +1545,21 @@ dd {
     padding-left: 0;
   }
 
+  .help-text {
+    width: min(320px, calc(100vw - 48px));
+  }
+
   .field {
     gap: 8px;
   }
 
   .read .field .button {
     justify-self: start;
+  }
+}
+
+@media (min-width: 1001px) {
+  .source-sheet {
+    display: none;
   }
 }

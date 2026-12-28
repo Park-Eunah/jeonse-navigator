@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { makeGuide } from '../api.js'
-import { GuideSkeleton, TopBar } from '../components.jsx'
+import { GuideSkeleton, Help, TopBar } from '../components.jsx'
 import { situationFromDraft } from '../draft.js'
 import { formatDate, formatWon } from '../format.js'
+import { explainRights } from '../terms.js'
 
 const FIELDS = [
   { name: 'end_date', label: '만기일', type: 'date', required: true },
@@ -29,7 +30,6 @@ function hint({ name }, { unclear, reasons }) {
   if (name === 'rights') {
     return '근저당권처럼 지금 남아 있는 권리와 금액을 적어주세요. 확인했는데 없으면 “없음”, 모르면 비워 두세요.'
   }
-  if (name === 'landlord') return '계약서와 등기부의 집주인이 같은지 볼 때만 써요.'
   return ''
 }
 
@@ -150,6 +150,11 @@ export default function Confirm({ draft, setDraft }) {
 
   if (!draft.ready) return <Navigate to="/upload" replace />
 
+  // 칸이 비어 있어도, 등기부에서 찾은 권리가 있으면 그 권리의 뜻을 알려 준다
+  const found = (draft.papers.registry?.current_rights ?? []).map(({ kind }) => kind)
+  const wordsFor = ({ name }) =>
+    name === 'rights' ? explainRights([fields.rights, ...found].join(', ')) : undefined
+
   const readFields = FIELDS.filter((field) => !toCheck.includes(field))
   const readAny = Boolean(draft.papers.contract || draft.papers.registry)
   const manual = !readAny && !draft.id
@@ -216,7 +221,10 @@ export default function Confirm({ draft, setDraft }) {
                 const note = hint(field, draft)
                 return (
                   <div key={field.name} className="field">
-                    <label htmlFor={field.name}>{field.label}</label>
+                    <div className="field-label">
+                      <label htmlFor={field.name}>{field.label}</label>
+                      <Help term={field.label} words={wordsFor(field)} />
+                    </div>
                     <div>
                       <FieldInput
                         field={field}

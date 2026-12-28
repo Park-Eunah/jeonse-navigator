@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { describeLine } from './situation.js'
+import { helpFor } from './terms.js'
 
 const STEPS = ['서류 올리기', '내용 확인', '할 일 보기', '추가 질문']
 
@@ -56,6 +57,64 @@ export function ConfirmAgain({ situation, onConfirm, onEdit }) {
       <p>{describeLine(situation)}</p>
       <p>확인하기 전에는 이 상황을 안내에 쓰지 않아요.</p>
     </Notice>
+  )
+}
+
+// 어려운 말 옆의 ? 버튼. 마우스를 올리거나 누르면 설명이 나온다.
+// words는 글에 나온 낱말마다의 [이름, 설명]이다. 예: [['근저당권', '은행 등이 …']]
+export function Help({ term, words = [] }) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  const box = useRef(null)
+  const text = helpFor(term)
+
+  // 설명이 화면 밖으로 나가거나 스크롤 칸에 잘리지 않게, 버튼 자리를 재서 화면 위에 띄운다
+  useLayoutEffect(() => {
+    if (!open) return
+    const button = box.current.firstChild.getBoundingClientRect()
+    const bubble = box.current.lastChild
+    const { width, height } = bubble.getBoundingClientRect()
+    const right = document.documentElement.clientWidth - width - 16
+    const below = button.bottom + 10
+    const fits = below + height <= window.innerHeight - 8
+    bubble.style.left = `${Math.max(16, Math.min(button.left - 24, right))}px`
+    bubble.style.top = `${fits ? below : Math.max(8, button.top - height - 10)}px`
+
+    const close = () => setOpen(false)
+    window.addEventListener('scroll', close, true)
+    window.addEventListener('resize', close)
+    return () => {
+      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('resize', close)
+    }
+  }, [open])
+
+  // 손가락은 떼는 순간 나간 것으로 처리되므로, 마우스가 나갔을 때만 닫는다
+  const hide = (event) => event.pointerType === 'mouse' && setOpen(false)
+  return (
+    <span className="help" ref={box} onPointerEnter={() => setOpen(true)} onPointerLeave={hide}>
+      <button
+        type="button"
+        aria-label={`${term} 설명`}
+        aria-describedby={open ? id : undefined}
+        onClick={() => setOpen(true)}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onKeyDown={(event) => event.key === 'Escape' && setOpen(false)}
+      >
+        ?
+      </button>
+      {open && (
+        <span id={id} role="tooltip" className="help-text">
+          {text && <span>{text}</span>}
+          {words.map(([name, help]) => (
+            <span key={name}>
+              {name && <strong>{name}</strong>} {help}
+            </span>
+          ))}
+        </span>
+      )}
+    </span>
   )
 }
 
