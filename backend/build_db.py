@@ -1,7 +1,6 @@
 """청크 74개에서 질문과 뜻이 비슷한 것을 찾는다.
 
-[서비스에 맞춰 바꿈] 원래는 Chroma를 썼다. Chroma까지 설치하면 약 600MB라서 Vercel의 한도(500MB)를 넘는다.
-그래서 Chroma에 있던 벡터를 파일(data/vectors.f32)로 꺼내 직접 비교한다. 찾는 결과는 같다.
+벡터 DB까지 설치하면 Vercel의 한도(500MB)를 넘는다. 그래서 벡터를 파일(data/vectors.f32)에 두고 직접 비교한다.
 자료나 임베딩 모델이 바뀌면 'python build_db.py'로 벡터를 다시 만든다.
 """
 
@@ -53,7 +52,7 @@ def load_db():
 
 
 class Db:
-    """Chroma와 쓰는 방법이 같다."""
+    """벡터가 가장 비슷한 청크를 찾는다."""
 
     def similarity_search_with_score(self, query, k):
         """가까운 순서로 (청크, 거리)를 k개 돌려준다. 거리는 1 - 코사인 유사도다."""

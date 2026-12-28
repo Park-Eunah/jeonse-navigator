@@ -1,7 +1,7 @@
 """상담 기록을 저장하고, 읽고, 지운다. 서버를 껐다 켜도 상담이 남게 하기 위해서다.
 
-[서비스에 맞춰 바꿈] Vercel에서는 서버에 만든 파일이 남지 않는다. 그래서 DATABASE_URL이 있으면 Postgres(Neon)에,
-없으면(내 컴퓨터) 원래처럼 SQLite 파일에 저장한다. 함수의 이름과 하는 일은 원래와 같다.
+Vercel에서는 서버에 만든 파일이 남지 않는다. 그래서 DATABASE_URL이 있으면 Postgres(Neon)에,
+없으면(로컬) SQLite 파일에 저장한다.
 """
 
 import json
@@ -63,7 +63,7 @@ def connect():
 def connect_postgres(url):
     """배포한 곳의 DB를 연다."""
     global ready_url
-    import psycopg  # 내 컴퓨터에서 SQLite만 쓸 때는 필요 없다
+    import psycopg  # 로컬에서 SQLite만 쓸 때는 필요 없다
     from psycopg.rows import dict_row
     with psycopg.connect(url, row_factory=dict_row, prepare_threshold=None, connect_timeout=15) as connection:
         if ready_url != url:

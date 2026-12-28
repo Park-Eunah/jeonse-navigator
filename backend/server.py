@@ -1,4 +1,4 @@
-"""배포한 곳(Vercel)에서 서버를 켜는 파일. 팀원이 만든 main.py를 그대로 불러온다."""
+"""배포한 곳(Vercel)에서 서버를 켜는 파일. main.py를 불러온다."""
 
 import os
 import time
@@ -32,7 +32,7 @@ def make_waiting_app(reason):
 
 
 def load_app():
-    """팀원의 서버를 불러온다. 실패하면 이유를 알려 주는 서버를 대신 돌려준다."""
+    """main.py의 서버를 불러온다. 실패하면 이유를 알려 주는 서버를 대신 돌려준다."""
     try:
         import main
         return main.app

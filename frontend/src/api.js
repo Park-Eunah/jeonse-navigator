@@ -1,4 +1,4 @@
-// 팀원이 만든 서버(backend/)를 부르는 함수 모음. 주소와 값의 설명은 backend/docs/API.md에 있다
+// 서버(backend/)를 부르는 함수 모음. 주소와 값의 설명은 backend/docs/API.md에 있다
 
 import { fitPhoto } from './photo.js'
 

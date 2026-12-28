@@ -10,17 +10,17 @@ from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from openai import Timeout
 
 # ===== 1. 서버 주소와 키 읽기 =====
-# 이 폴더의 .env를 먼저 찾고, 없으면 상위 폴더(local_llm_rngd)의 .env에서 서버 주소와 키를 읽는다.
+# 이 폴더의 .env를 먼저 찾고, 없으면 상위 폴더의 .env에서 서버 주소와 키를 읽는다.
 # 비밀 정보이므로 코드에 적지 않고, 화면에도 출력하지 않는다.
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 load_dotenv(BASE_DIR.parent / ".env")
-for name in ("BASE_URL", "API_KEY"):  # [서비스에 맞춰 추가] NPU_로 시작하는 이름으로 넣은 값도 쓴다
+for name in ("BASE_URL", "API_KEY"):  # NPU_로 시작하는 이름으로 넣은 값도 쓴다
     if not os.environ.get(f"RNGD_{name}"):
         os.environ[f"RNGD_{name}"] = os.environ.get(f"NPU_{name}", "").strip()
 
 if not (os.environ.get("RNGD_BASE_URL") and os.environ.get("RNGD_API_KEY")):
-    raise SystemExit(".env 파일에 RNGD_BASE_URL과 RNGD_API_KEY 값을 넣어 주세요. 방법은 README.md 3번에 있습니다.")
+    raise SystemExit(".env 파일에 RNGD_BASE_URL과 RNGD_API_KEY 값을 넣어 주세요. 방법은 README.md의 '환경 변수'에 있습니다.")
 
 BASE_URL = os.environ["RNGD_BASE_URL"]
 API_KEY = os.environ["RNGD_API_KEY"]
@@ -48,7 +48,7 @@ MAX_TOKENS_THINKING = 4096  # 생각하기를 켜면 생각에도 토큰을 쓰�
 # ===== 3. 글을 만드는 모델 연결 (Generate) =====
 # 답변, 비교, 사진 읽기에 쓰는 모델은 연결 방법이 같아서 함수 하나로 만든다.
 # EXAONE은 답하기 전에 '생각하기'를 할 수 있어서 켜고 끌 수 있게 한다.
-# 25문제로 비교한 뒤 '끔'으로 정했다. 점수가 1점 높고 5배쯤 빨랐다. (2026-12-27, 과정기록 14번)
+# 25문제로 비교한 뒤 '끔'으로 정했다. 점수가 1점 높고 5배쯤 빨랐다. (2026-12-27)
 def make_llm(model=ANSWER_MODEL, thinking=False, max_tokens=None):
     """글을 만드는 모델을 연결한다. thinking은 EXAONE에만 쓰인다. max_tokens를 비우면 정해 둔 한도를 쓴다."""
     options = {}
@@ -82,7 +82,7 @@ embeddings = OpenAIEmbeddings(
 
 # ===== 5. Reranker 연결 (Rerank) =====
 # 질문과 글을 함께 읽고 관련도 점수를 매기는 모델이다.
-# LangChain에 맞는 연결 도구가 없어서 수업처럼 requests로 직접 부른다.
+# LangChain에 맞는 연결 도구가 없어서 requests로 직접 부른다.
 def rerank_scores(question, texts, top_n):
     """관련도가 높은 순서로 (글 번호, 점수)를 top_n개 돌려준다."""
     response = requests.post(

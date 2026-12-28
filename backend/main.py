@@ -559,7 +559,7 @@ def delete_user(user_id: str):
 
 
 # ===== 8. 화면 연결 =====
-# 팀원이 static/에 index.html과 CSS, JS를 넣으면 같은 주소에서 함께 열린다.
+# static/에 index.html과 CSS, JS를 넣으면 같은 주소에서 함께 열린다.
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 STATIC_DIR.mkdir(exist_ok=True)
 NOT_READY = """<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><title>준비 중</title>
@@ -568,7 +568,7 @@ NOT_READY = """<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><title>준�
 
 @app.get("/", include_in_schema=False)
 def index():
-    """팀원의 화면을 연다. 아직 없으면 준비 중이라고 안내한다."""
+    """static/의 화면을 연다. 아직 없으면 준비 중이라고 안내한다."""
     page = STATIC_DIR / "index.html"
     return FileResponse(page) if page.is_file() else HTMLResponse(NOT_READY)
 
