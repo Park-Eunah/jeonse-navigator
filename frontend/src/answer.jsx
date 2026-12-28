@@ -44,8 +44,8 @@ export function Answer({ reply, asked, understood, onChoose }) {
       {understood && understood !== asked && (
         <p className="small muted">이렇게 이해했어요: {understood}</p>
       )}
-      <h2>
-        {found ? <mark>{summary.text}</mark> : summary.text}{' '}
+      <h2 className={found ? 'conclusion found' : 'conclusion'}>
+        {summary.text}{' '}
         <Refs numbers={summary.refs} sources={sources} />
       </h2>
       {hint && <p>{hint}</p>}

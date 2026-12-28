@@ -1092,8 +1092,12 @@ dd {
   background: var(--green-soft);
 }
 
+.chat aside .muted {
+  margin-top: 8px;
+}
+
 .chat dl {
-  margin: 32px 0;
+  margin-top: 32px;
 }
 
 .chat dl > div {
@@ -1108,24 +1112,29 @@ dd {
 .stack {
   display: grid;
   gap: 12px;
+  margin-top: 32px;
 }
 
 .talk {
   display: flex;
   flex-direction: column;
-  gap: 40px;
-  max-width: 944px;
-  padding: 56px 64px 64px;
+  gap: 48px;
+  padding: 56px 64px 0;
+}
+
+.talk h1 {
+  font-size: 36px;
 }
 
 .turn {
   display: grid;
-  gap: 40px;
+  gap: 24px;
+  scroll-margin-top: 24px;
 }
 
 .mine {
-  align-self: flex-end;
-  max-width: 85%;
+  justify-self: end;
+  max-width: min(85%, 640px);
   padding: 16px 24px;
   border-radius: 24px 24px 6px 24px;
   background: var(--green-soft);
@@ -1135,17 +1144,23 @@ dd {
 
 .answer {
   display: grid;
-  gap: 12px;
+  gap: 24px;
+  max-width: 720px;
 }
 
-.answer mark {
-  display: inline-block;
-  padding: 0 12px;
-  border-radius: 12px;
+.answer .conclusion {
+  font: 600 20px/1.6 'IBM Plex Sans KR', 'Malgun Gothic', sans-serif;
 }
 
-.answer p {
-  max-width: 640px;
+.answer .conclusion.found {
+  justify-self: start;
+  padding: 16px 24px;
+  border-radius: 6px 24px 24px 24px;
+  background: var(--marker);
+}
+
+.answer .conclusion .ref, .answer .caution .ref {
+  background: #fff;
 }
 
 .answer .sources {
@@ -1170,8 +1185,8 @@ dd {
   vertical-align: middle;
 }
 
-.answer .part {
-  max-width: 720px;
+.answer a.ref + a.ref {
+  margin-left: 4px;
 }
 
 .answer .part ul, .plan .part ul {
@@ -1182,13 +1197,13 @@ dd {
 }
 
 .answer h3, .answer h4 {
-  margin-bottom: 4px;
+  margin-bottom: 8px;
   font-size: 18px;
 }
 
 .answer .part.caution, .plan .part.caution {
-  padding: 16px 20px;
-  border-radius: 16px;
+  padding: 20px 24px;
+  border-radius: 20px;
   background: var(--red-soft);
 }
 
@@ -1210,20 +1225,32 @@ dd {
   border-top: 1px solid var(--line);
 }
 
+/* 답이 길어도 바로 이어서 물을 수 있게 입력칸을 화면 아래에 붙여 둔다 */
 .talk form {
-  display: flex;
+  position: sticky;
+  bottom: 0;
   margin-top: auto;
+  padding: 16px 0 24px;
+  background: #fff;
+}
+
+.talk > .notice:last-child {
+  margin-bottom: 64px;
+}
+
+.ask-box {
+  display: flex;
   padding: 4px 4px 4px 20px;
   border: 2px solid var(--text);
   border-radius: 999px;
 }
 
-.talk form:focus-within {
+.ask-box:focus-within {
   outline: 3px solid var(--green);
   outline-offset: 2px;
 }
 
-.talk form input {
+.ask-box input {
   flex: 1;
   min-width: 0;
   border: 0;
@@ -1331,6 +1358,28 @@ dd {
 
   .route {
     display: none;
+  }
+
+  .chat {
+    grid-template-rows: auto 1fr;
+  }
+
+  .chat aside, .talk {
+    padding-top: 32px;
+  }
+
+  .chat aside {
+    padding-bottom: 32px;
+  }
+
+  .chat dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 24px;
+  }
+
+  .stack {
+    grid-template-columns: 1fr 1fr;
   }
 }
 
