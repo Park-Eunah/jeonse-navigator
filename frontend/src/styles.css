@@ -480,6 +480,17 @@ button.ref:hover, button.ref[aria-pressed='true'] {
   background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Crect x='1' y='1' width='100%25' height='100%25' style='width:calc(100%25 - 2px);height:calc(100%25 - 2px)' rx='23' fill='none' stroke='%233B6650' stroke-width='2' stroke-dasharray='8 6'/%3E%3C/svg%3E");
 }
 
+/* 파일을 끌고 칸 위에 올라왔을 때 */
+.paper.over {
+  background-color: var(--green-soft);
+  box-shadow: 0 0 0 4px var(--green);
+}
+
+.paper.over .button {
+  color: #fff;
+  background: var(--green);
+}
+
 .paper .button {
   margin-top: auto;
 }
@@ -1223,6 +1234,49 @@ dd {
   gap: 12px;
   padding-top: 20px;
   border-top: 1px solid var(--line);
+}
+
+/* 답을 기다리는 동안 보이는 자리 모양 */
+.skeleton {
+  display: grid;
+  align-content: start;
+  gap: 32px;
+  max-width: 720px;
+}
+
+.skeleton-conclusion, .skeleton-lines {
+  display: grid;
+  gap: 14px;
+}
+
+.skeleton-conclusion {
+  padding: 24px;
+  border-radius: 6px 24px 24px 24px;
+  background: color-mix(in srgb, var(--marker) 45%, #fff);
+}
+
+.bone {
+  height: 16px;
+  max-width: 100%;
+  border-radius: 999px;
+  background: var(--line);
+  animation: bone 1.4s ease-in-out infinite alternate;
+}
+
+.skeleton-lines .bone:first-child {
+  height: 22px;
+}
+
+@keyframes bone {
+  to {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bone {
+    animation: none;
+  }
 }
 
 /* 답이 길어도 바로 이어서 물을 수 있게 입력칸을 화면 아래에 붙여 둔다 */

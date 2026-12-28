@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { getSession, makeGuide } from '../api.js'
-import { ConfirmAgain, Notice, TopBar } from '../components.jsx'
+import { ConfirmAgain, GuideSkeleton, Notice, TopBar } from '../components.jsx'
 import { draftFromSituation } from '../draft.js'
 import { formatDate } from '../format.js'
 import { findGuide, readReply, sourceTitle } from '../reply.js'
@@ -243,13 +243,7 @@ export default function Todo({ draft, setDraft }) {
       <TopBar step={3} />
       <main>
         {loadError && <p className="error load-error">{loadError.message}</p>}
-        {making && (
-          <div className="alerts">
-            <Notice title="안내를 만들고 있어요">
-              확인한 상황에 맞는 법령과 안내 자료를 찾고 있어요. 10초쯤 걸려요.
-            </Notice>
-          </div>
-        )}
+        {making && <GuideSkeleton />}
         {session && !making && (
           <>
             {session.needs_confirm && !ended ? (

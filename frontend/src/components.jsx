@@ -74,3 +74,50 @@ export function Dialog({ title, children, onClose, actions }) {
     </dialog>
   )
 }
+
+// 기다리는 동안 보여 주는, 답이 들어올 자리 모양
+function Bones({ widths }) {
+  return widths.map((width, index) => <span key={index} className="bone" style={{ width }} />)
+}
+
+export function AnswerSkeleton() {
+  return (
+    <div className="skeleton" role="status">
+      <p className="muted">근거를 찾고 있어요.</p>
+      <div className="skeleton-conclusion" aria-hidden="true">
+        <Bones widths={['100%', '64%']} />
+      </div>
+      <div className="skeleton-lines" aria-hidden="true">
+        <Bones widths={['24%', '92%', '84%', '70%']} />
+      </div>
+      <div className="skeleton-lines" aria-hidden="true">
+        <Bones widths={['20%', '88%', '58%']} />
+      </div>
+    </div>
+  )
+}
+
+export function GuideSkeleton() {
+  return (
+    <div role="status">
+      <section className="band">
+        <h1>안내를 만들고 있어요</h1>
+        <p>확인한 상황에 맞는 법령과 안내 자료를 찾고 있어요. 10초쯤 걸려요.</p>
+      </section>
+      <div className="plan" aria-hidden="true">
+        <div className="skeleton">
+          {[0, 1, 2].map((step) => (
+            <div key={step} className="skeleton-lines">
+              <Bones widths={['48%', '94%', '86%', '62%']} />
+            </div>
+          ))}
+        </div>
+        <div className="skeleton">
+          <div className="skeleton-lines">
+            <Bones widths={['50%', '90%', '78%', '84%']} />
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { makeGuide } from '../api.js'
-import { Notice, TopBar } from '../components.jsx'
+import { GuideSkeleton, TopBar } from '../components.jsx'
 import { situationFromDraft } from '../draft.js'
 import { formatDate, formatWon } from '../format.js'
 
@@ -183,10 +183,8 @@ export default function Confirm({ draft, setDraft }) {
     return (
       <div className="page white">
         <TopBar step={2} />
-        <main className="center">
-          <Notice title="안내를 만들고 있어요">
-            확인한 상황에 맞는 법령과 안내 자료를 찾고 있어요. 10초쯤 걸려요.
-          </Notice>
+        <main>
+          <GuideSkeleton />
         </main>
       </div>
     )

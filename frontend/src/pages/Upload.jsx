@@ -55,15 +55,33 @@ const FIELDS = {
 
 const PROGRESS = { waiting: '읽는 중이에요', done: '다 읽었어요', failed: '읽지 못했어요' }
 
+const hasFiles = (event) => event.dataTransfer.types.includes('Files')
+
 export default function Upload({ draft, setDraft }) {
   const navigate = useNavigate()
   const { answers, photos } = draft
   const [error, setError] = useState('')
   const [progress, setProgress] = useState(null) // 서류를 읽는 동안만 { contract: 'waiting', ... }
   const [failures, setFailures] = useState([])
+  const [over, setOver] = useState(null) // 파일을 끌고 올라와 있는 칸
   const abort = useRef(null)
 
   useEffect(() => () => abort.current?.abort(), [])
+
+  // 칸 밖에 놓으면 브라우저가 사진을 열어 버려 적은 내용이 사라진다. 그래서 칸 밖에는 놓을 수 없게 한다
+  useEffect(() => {
+    function block(event) {
+      if (event.defaultPrevented || !hasFiles(event)) return
+      event.preventDefault()
+      event.dataTransfer.dropEffect = 'none'
+    }
+    window.addEventListener('dragover', block)
+    window.addEventListener('drop', block)
+    return () => {
+      window.removeEventListener('dragover', block)
+      window.removeEventListener('drop', block)
+    }
+  }, [])
 
   const questions = QUESTIONS.filter(({ when }) => !when || when(answers))
   const chosen = DOCUMENTS.filter(({ kind }) => photos[kind])
@@ -234,17 +252,26 @@ export default function Upload({ draft, setDraft }) {
             {DOCUMENTS.map(({ kind, name }) => (
               <section
                 key={kind}
-                className="paper"
-                onDragOver={(event) => event.preventDefault()}
+                className={over === kind ? 'paper over' : 'paper'}
+                onDragOver={(event) => {
+                  if (!hasFiles(event)) return
+                  event.preventDefault()
+                  setOver(kind)
+                }}
+                onDragLeave={(event) => {
+                  // 칸 안의 글자나 버튼 위로 옮겨 간 것은 나간 것이 아니다
+                  if (!event.currentTarget.contains(event.relatedTarget)) setOver(null)
+                }}
                 onDrop={(event) => {
                   event.preventDefault()
+                  setOver(null)
                   choosePhoto(kind, event.dataTransfer.files[0])
                 }}
               >
                 <h2>{name}</h2>
                 {photos[kind] && <p className="filename">{photos[kind].name}</p>}
                 <label className="button secondary">
-                  {photos[kind] ? '사진 바꾸기' : '사진 선택'}
+                  {over === kind ? '여기에 놓으세요' : photos[kind] ? '사진 바꾸기' : '사진 선택'}
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp"

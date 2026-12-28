@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { Answer } from '../answer.jsx'
 import { askQuestion, endSession } from '../api.js'
-import { ConfirmAgain, Dialog, Notice, TopBar } from '../components.jsx'
+import { AnswerSkeleton, ConfirmAgain, Dialog, Notice, TopBar } from '../components.jsx'
 import { draftFromSituation } from '../draft.js'
 import { findGuide, readReply } from '../reply.js'
 import { describe } from '../situation.js'
@@ -171,11 +171,7 @@ export default function Chat({ draft, setDraft }) {
           {pending && (
             <div className="turn" ref={latest}>
               <p className="mine">{pending}</p>
-              {busy && (
-                <p className="muted" role="status">
-                  근거를 찾고 있어요.
-                </p>
-              )}
+              {busy && <AnswerSkeleton />}
             </div>
           )}
           {asked && (
