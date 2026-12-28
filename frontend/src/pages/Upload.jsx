@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { readDocument } from '../api.js'
-import { Notice, TopBar } from '../components.jsx'
+import { Notice, ReadSkeleton, TopBar } from '../components.jsx'
 
 const DOCUMENTS = [
   { kind: 'contract', name: '임대차계약서', short: '계약서' },
@@ -201,24 +201,15 @@ export default function Upload({ draft, setDraft }) {
 
   if (progress) {
     return (
-      <div className="page">
+      <div className="page white">
         <TopBar step={1} />
-        <main className="center">
-          <Notice
-            title="서류를 읽고 있어요"
-            actions={
-              <button className="button secondary" onClick={backToForm}>
-                취소
-              </button>
-            }
-          >
-            {DOCUMENTS.filter(({ kind }) => progress[kind]).map(({ kind, short }) => (
-              <div key={kind}>
-                {short}: {PROGRESS[progress[kind]]}
-              </div>
-            ))}
-          </Notice>
-        </main>
+        <ReadSkeleton onCancel={backToForm}>
+          {DOCUMENTS.filter(({ kind }) => progress[kind]).map(({ kind, short }) => (
+            <div key={kind}>
+              {short}: {PROGRESS[progress[kind]]}
+            </div>
+          ))}
+        </ReadSkeleton>
       </div>
     )
   }

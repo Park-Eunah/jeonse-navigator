@@ -155,6 +155,9 @@ export default function Confirm({ draft, setDraft }) {
   const wordsFor = ({ name }) =>
     name === 'rights' ? explainRights([fields.rights, ...found].join(', ')) : undefined
 
+  // 적은 칸은 빨간색을 뺀다. 칸의 자리는 그대로 둔다
+  const filled = ({ name }) => fields[name].trim() !== ''
+
   const readFields = FIELDS.filter((field) => !toCheck.includes(field))
   const readAny = Boolean(draft.papers.contract || draft.papers.registry)
   const manual = !readAny && !draft.id
@@ -215,12 +218,12 @@ export default function Confirm({ draft, setDraft }) {
             </h1>
           )}
           {toCheck.length > 0 && (
-            <section className="to-check">
+            <section className={toCheck.every(filled) ? 'to-check done' : 'to-check'}>
               <h2>{manual ? '직접 적을 내용' : `직접 확인할 ${toCheck.length}곳`}</h2>
               {toCheck.map((field) => {
                 const note = hint(field, draft)
                 return (
-                  <div key={field.name} className="field">
+                  <div key={field.name} className={filled(field) ? 'field filled' : 'field'}>
                     <div className="field-label">
                       <label htmlFor={field.name}>{field.label}</label>
                       <Help term={field.label} words={wordsFor(field)} />

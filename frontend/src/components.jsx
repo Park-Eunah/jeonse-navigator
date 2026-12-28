@@ -156,6 +156,59 @@ export function AnswerSkeleton() {
   )
 }
 
+// 첫 화면의 지난 상담 목록 자리
+export function HistorySkeleton() {
+  return (
+    <ul className="skeleton-history" role="status" aria-label="지난 상담을 불러오고 있어요">
+      {['72%', '54%', '64%'].map((width) => (
+        <li key={width} aria-hidden="true">
+          <div className="skeleton-lines">
+            <Bones widths={[width, '38%']} />
+          </div>
+          <span className="bone pill" />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+// 서류를 읽는 동안 보여 주는, 다음 화면(내용 확인)의 모양. children은 서류마다의 진행 상태
+export function ReadSkeleton({ children, onCancel }) {
+  // 아래쪽 버튼을 누르고 들어오므로 제목이 보이게 맨 위로 올린다
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [])
+  return (
+    <main className="confirm">
+      <aside className="desk waiting" aria-hidden="true">
+        <div className="sheet skeleton-lines">
+          <Bones widths={['56%', '100%', '92%', '96%', '70%', '100%', '88%', '94%', '62%']} />
+        </div>
+      </aside>
+      <div className="confirm-body">
+        <h1>
+          서류를
+          <br />
+          읽고 있어요
+        </h1>
+        <div className="read-status" role="status">
+          {children}
+        </div>
+        <div className="skeleton-fields" aria-hidden="true">
+          {['44%', '52%', '30%', '68%'].map((width) => (
+            <div key={width}>
+              <Bones widths={['88px', width]} />
+            </div>
+          ))}
+        </div>
+        <button className="button secondary" onClick={onCancel}>
+          취소
+        </button>
+      </div>
+    </main>
+  )
+}
+
 export function GuideSkeleton() {
   return (
     <div role="status">

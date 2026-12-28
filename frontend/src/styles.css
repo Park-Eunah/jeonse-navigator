@@ -845,6 +845,23 @@ textarea {
   font-size: 16px;
 }
 
+/* 직접 적은 칸은 평소 색으로 돌아온다 */
+.to-check.done h2 {
+  color: inherit;
+}
+
+.to-check .field.filled {
+  border-color: var(--line);
+}
+
+.to-check .filled input {
+  border-color: var(--input-line);
+}
+
+.to-check .filled p {
+  color: var(--muted);
+}
+
 .won {
   position: relative;
   display: block;
@@ -1358,6 +1375,45 @@ dd {
   height: 22px;
 }
 
+.skeleton-history li > div {
+  flex: 1;
+}
+
+.bone.pill {
+  flex: none;
+  width: 104px;
+  height: 48px;
+}
+
+.read-status {
+  margin-top: 20px;
+}
+
+.skeleton-fields {
+  margin: 40px 0 32px;
+}
+
+.desk .skeleton-lines {
+  align-content: start;
+  min-height: 440px;
+}
+
+.skeleton-fields > div {
+  display: grid;
+  grid-template-columns: 188px minmax(0, 1fr);
+  align-items: center;
+  min-height: 80px;
+  border-top: 1px solid var(--line);
+}
+
+.skeleton-fields > div:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.skeleton-fields .bone:last-child {
+  height: 28px;
+}
+
 @keyframes bone {
   to {
     opacity: 0.4;
@@ -1502,6 +1558,14 @@ dd {
 
   .checked dl {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .desk.waiting {
+    display: none;
+  }
+
+  .skeleton-fields > div {
+    grid-template-columns: 116px minmax(0, 1fr);
   }
 
   .document {

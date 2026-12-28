@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { deleteAll, getMemory, listSessions } from '../api.js'
-import { Dialog, TopBar } from '../components.jsx'
+import { Dialog, HistorySkeleton, TopBar } from '../components.jsx'
 import { draftFromSituation, EMPTY_DRAFT } from '../draft.js'
 import { describeLine } from '../situation.js'
 
@@ -111,6 +111,7 @@ export default function Start({ setDraft }) {
           {memory?.session_id && <Last memory={memory} onStart={startFromLast} />}
           <h2>지난 상담 이어하기</h2>
           {error && <p className="error">{error}</p>}
+          {!items && !error && <HistorySkeleton />}
           {items?.length === 0 && <p className="muted ruled">아직 저장된 상담이 없어요.</p>}
           {items?.length > 0 && (
             <ul>
